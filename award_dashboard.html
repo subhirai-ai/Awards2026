@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Award Tracker 2026 — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0e11;
+    --surface: #13151a;
+    --surface2: #1a1d24;
+    --border: rgba(255,255,255,0.07);
+    --border-strong: rgba(255,255,255,0.13);
+    --text: #e8e6df;
+    --muted: #7a7870;
+    --accent: #d4a847;
+    --accent-dim: rgba(212,168,71,0.12);
+    --accent-glow: rgba(212,168,71,0.25);
+    --red: #e05252;
+    --red-dim: rgba(224,82,82,0.12);
+    --green: #4caf82;
+    --green-dim: rgba(76,175,130,0.12);
+    --blue: #5b9bd5;
+    --blue-dim: rgba(91,155,213,0.12);
+    --amber: #e09840;
+    --amber-dim: rgba(224,152,64,0.12);
+    --font-display: 'DM Serif Display', serif;
+    --font-body: 'Outfit', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+    --r: 10px;
+    --r-lg: 16px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.4;
+  }
+
+  .shell { max-width: 1280px; margin: 0 auto; padding: 0 28px; }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 22px 0;
+    position: sticky;
+    top: 0;
+    background: rgba(13,14,17,0.92);
+    backdrop-filter: blur(14px);
+    z-index: 100;
+  }
+  header .shell { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .logo { display: flex; align-items: baseline; gap: 10px; }
+  .logo-mark { font-family: var(--font-display); font-size: 22px; color: var(--accent); letter-spacing: -0.02em; }
+  .logo-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.14em; text-transform: uppercase; font-weight: 500; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .reminder-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid rgba(212,168,71,0.2);
+    border-radius: 99px;
+    padding: 3px 12px;
+    letter-spacing: 0.04em;
+  }
+  .today-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: var(--surface2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 3px 12px;
+  }
+
+  #dashboard { padding: 36px 0 60px; animation: fadeUp 0.4s ease both; }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 32px;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+  }
+  .metric-card.c-gold::before { background: var(--accent); }
+  .metric-card.c-red::before { background: var(--red); }
+  .metric-card.c-amber::before { background: var(--amber); }
+  .metric-card.c-green::before { background: var(--green); }
+  .metric-label { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 500; margin-bottom: 10px; }
+  .metric-val { font-family: var(--font-display); font-size: 42px; line-height: 1; color: var(--text); }
+  .metric-val.flash { color: var(--red); }
+  .metric-val.warn { color: var(--amber); }
+  .metric-val.safe { color: var(--green); }
+  .metric-sub { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+  .timeline-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 20px 24px;
+    margin-bottom: 28px;
+  }
+  .timeline-label { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 500; margin-bottom: 14px; }
+  .timeline { position: relative; height: 6px; background: var(--surface2); border-radius: 3px; margin-bottom: 12px; }
+  .timeline-today { position: absolute; top: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); transform: translateX(-50%); }
+  .timeline-dot {
+    position: absolute; top: -3px; width: 12px; height: 12px;
+    border-radius: 50%; border: 2px solid var(--bg); transform: translateX(-50%);
+    cursor: pointer; transition: transform 0.15s;
+  }
+  .timeline-dot:hover { transform: translateX(-50%) scale(1.4); }
+  .timeline-dots-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); font-family: var(--font-mono); }
+
+  .controls-bar {
+    display: flex; gap: 10px; align-items: center; margin-bottom: 18px; flex-wrap: wrap;
+  }
+  .search-wrap { position: relative; flex: 1; min-width: 200px; }
+  .search-wrap input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 9px 14px 9px 36px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; }
+  select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 9px 14px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 32px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237a7870' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+  select:focus { border-color: var(--accent); }
+  .toggle-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 9px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .toggle-btn.active { background: var(--accent-dim); border-color: rgba(212,168,71,0.35); color: var(--accent); }
+
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    text-align: left;
+    padding: 12px 18px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.15s;
+  }
+  thead th:hover { color: var(--text); }
+  thead th.sorted { color: var(--accent); }
+  thead th .sort-arrow { display: inline-block; margin-left: 4px; opacity: 0.5; font-size: 10px; }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.12s;
+    animation: rowIn 0.3s ease both;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody tr.urgent-row { background: rgba(224,82,82,0.04); }
+  tbody tr.urgent-row:hover { background: rgba(224,82,82,0.08); }
+  tbody td { padding: 14px 18px; vertical-align: middle; }
+
+  .award-name { font-weight: 500; color: var(--text); font-size: 14px; }
+  .award-name small { display: block; font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  .geo-tag {
+    display: inline-block;
+    background: var(--blue-dim);
+    color: var(--blue);
+    border: 1px solid rgba(91,155,213,0.2);
+    border-radius: 6px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .date-cell { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+  .date-cell .date-main { color: var(--text); font-weight: 500; font-size: 13px; display: block; margin-bottom: 2px; }
+  .date-cell .date-sub { font-size: 11px; }
+  .days-cell { display: flex; align-items: center; gap: 10px; }
+  .progress-bar { width: 56px; height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; flex-shrink: 0; }
+  .progress-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+  .days-num { font-family: var(--font-mono); font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .priority-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 12px;
+    border-radius: 99px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .pill-high { background: var(--red-dim); color: var(--red); border: 1px solid rgba(224,82,82,0.2); }
+  .pill-normal { background: var(--green-dim); color: var(--green); border: 1px solid rgba(76,175,130,0.2); }
+  .pill-overdue { background: rgba(122,120,112,0.15); color: var(--muted); border: 1px solid var(--border); }
+  .notes-cell { font-size: 12px; color: var(--muted); max-width: 260px; line-height: 1.5; }
+
+  .detail-row { display: none; }
+  .detail-row td { padding: 0; }
+  .detail-inner {
+    padding: 14px 18px 18px 18px;
+    background: var(--surface2);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    font-size: 12px;
+  }
+  .detail-item label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; display: block; margin-bottom: 4px; }
+  .detail-item span { color: var(--text); }
+
+  .expand-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 0 4px; transition: color 0.2s; }
+  .expand-btn:hover { color: var(--accent); }
+
+  .empty-state { padding: 60px 20px; text-align: center; color: var(--muted); }
+  .empty-state .em-icon { font-size: 36px; margin-bottom: 12px; }
+
+  #toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface2); border: 1px solid var(--border-strong);
+    border-radius: var(--r); padding: 10px 20px;
+    font-size: 13px; color: var(--text);
+    opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 200;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @keyframes fadeUp { from { opacity:0; transform: translateY(18px); } to { opacity:1; transform: translateY(0); } }
+  @keyframes rowIn { from { opacity:0; transform: translateX(-8px); } to { opacity:1; transform: translateX(0); } }
+
+  @media (max-width: 900px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .shell { padding: 0 16px; }
+    .notes-cell { display: none; }
+    .detail-inner { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) {
+    .metrics { grid-template-columns: 1fr 1fr; }
+    .timeline-wrap { display: none; }
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="shell">
+    <div class="logo">
+      <span class="logo-mark">⬡ AwardTrack</span>
+      <span class="logo-sub">2026 Deadline Intelligence</span>
+    </div>
+    <div class="header-right">
+      <div class="today-badge" id="today-label"></div>
+      <div class="reminder-badge">Urgent window: 14 days</div>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <div id="dashboard">
+
+    <div class="metrics" id="metrics-row"></div>
+
+    <div class="timeline-wrap">
+      <div class="timeline-label">Deadline timeline — next 6 months</div>
+      <div class="timeline" id="timeline-track">
+        <div class="timeline-today" id="today-dot" title="Today"></div>
+      </div>
+      <div class="timeline-dots-labels" id="timeline-labels"></div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input type="text" id="search" placeholder="Search awards or regions…">
+      </div>
+      <select id="geo-filter"><option value="">All regions</option></select>
+      <select id="sort-col">
+        <option value="days">Sort: days left</option>
+        <option value="name">Sort: name A–Z</option>
+        <option value="geo">Sort: region</option>
+      </select>
+      <button class="toggle-btn" id="urgent-btn" onclick="toggleUrgent()">⚑ Urgent only</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:32px"></th>
+            <th onclick="sortBy('name')">Award <span class="sort-arrow" id="arr-name"></span></th>
+            <th onclick="sortBy('geo')">Region <span class="sort-arrow" id="arr-geo"></span></th>
+            <th onclick="sortBy('upcoming')">Next Deadline <span class="sort-arrow" id="arr-upcoming"></span></th>
+            <th onclick="sortBy('days')">Days Left <span class="sort-arrow" id="arr-days"></span></th>
+            <th>All Deadlines</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const REMINDER_DAYS = 14;
+const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+
+// ── Raw award data from Awards2026 spreadsheet ─────────────────────────────
+const RAW_AWARDS = [
+  {
+    name: "MEA",
+    geo: "Philippines",
+    earlyRaw: "30 Apr 2026",
+    ontimeRaw: null,
+    finalRaw: null,
+    notes: "Finalist announced - July | Winners - 7 August",
+    requirement: "Case study Video + Entry Image",
+    earlyPrice: "USD 199/entry"
+  },
+  {
+    name: "MEA",
+    geo: "Indonesia",
+    earlyRaw: "10 Jun 2026",
+    ontimeRaw: null,
+    finalRaw: null,
+    notes: "Finalist announced - September | Winners - 15 October",
+    requirement: "Case study Video + Entry Image",
+    earlyPrice: "USD 199/entry"
+  },
+  {
+    name: "MMA",
+    geo: "Thailand",
+    earlyRaw: "25 May 2026",
+    ontimeRaw: "9 Jul 2026",
+    finalRaw: "21 Jul 2026",
+    notes: "Entries are open | Eligibility: Jan 2025 – Jun 2026",
+    requirement: "2.5 min max. video, no logo, titled '2026 Entry Video Showcase'",
+    earlyPrice: "$270",
+    ontimePrice: "$300",
+    finalPrice: "$350"
+  },
+  {
+    name: "MMA",
+    geo: "Philippines",
+    earlyRaw: "25 May 2026",
+    ontimeRaw: "9 Jul 2026",
+    finalRaw: "21 Jul 2026",
+    notes: "Entries are open | Eligibility: Jan 2025 – Jun 2026",
+    requirement: "2.5 min max. video, no logo, titled '2026 Entry Video Showcase'",
+    earlyPrice: "$270",
+    ontimePrice: "$300",
+    finalPrice: "$350"
+  },
+  {
+    name: "MMA",
+    geo: "Indonesia",
+    earlyRaw: "25 May 2026",
+    ontimeRaw: "9 Jul 2026",
+    finalRaw: "21 Jul 2026",
+    notes: "Entries are open | Eligibility: Jan 2025 – Jun 2026",
+    requirement: "2.5 min max. video, no logo, titled '2026 Entry Video Showcase'",
+    earlyPrice: "$240",
+    ontimePrice: "$270",
+    finalPrice: "$320"
+  },
+  {
+    name: "MMA",
+    geo: "India",
+    earlyRaw: "25 May 2026",
+    ontimeRaw: "9 Jul 2026",
+    finalRaw: "21 Jul 2026",
+    notes: "Entries are open | Eligibility: Jan 2025 – Jun 2026",
+    requirement: "2.5 min max. video, no logo, titled '2026 Entry Video Showcase'",
+    earlyPrice: "$270",
+    ontimePrice: "$300",
+    finalPrice: "$350"
+  },
+  {
+    name: "MMA",
+    geo: "DACH",
+    earlyRaw: "25 May 2026",
+    ontimeRaw: "9 Jul 2026",
+    finalRaw: "17 Sep 2026",
+    notes: "Entries are open | Eligibility: Jan 2025 – Jun 2026",
+    requirement: "2.5 min max. video, no logo, titled '2026 Entry Video Showcase'",
+    earlyPrice: "$500",
+    ontimePrice: "$550",
+    finalPrice: "$610"
+  },
+  {
+    name: "CTV Awards",
+    geo: "India",
+    earlyRaw: null,
+    ontimeRaw: null,
+    finalRaw: "28 Apr 2026",
+    notes: "If campaign wins: INR 20,000/entry + Taxes",
+    requirement: "Process documentation required",
+    finalPrice: "INR 20,000/entry if wins"
+  },
+  {
+    name: "YouTube Works Awards",
+    geo: "SEA Region",
+    earlyRaw: "30 Apr 2026",
+    ontimeRaw: "30 Apr 2026",
+    finalRaw: null,
+    notes: "SEA region entries",
+    requirement: ""
+  },
+  {
+    name: "MOB-EX Awards",
+    geo: "Philippines",
+    earlyRaw: "30 Apr 2026",
+    ontimeRaw: null,
+    finalRaw: null,
+    notes: "Eligibility: Jan 2025 – Feb 2026",
+    requirement: "Case study Video + Entry Image",
+    earlyPrice: "SGD 359"
+  },
+  {
+    name: "Next Awards",
+    geo: "Philippines",
+    earlyRaw: "26 May 2026",
+    ontimeRaw: "26 Jun 2026",
+    finalRaw: null,
+    notes: "Finalist Announcement - July | Eligibility: Jul 2024 – Dec 2025",
+    requirement: "Case study Video + Entry Image",
+    earlyPrice: "$199",
+    ontimePrice: "$299"
+  },
+  {
+    name: "Festival of Media Global Awards",
+    geo: "Global",
+    earlyRaw: "19 Dec 2025",
+    ontimeRaw: "16 Jan 2026",
+    finalRaw: "13 Feb 2026",
+    notes: "Eligibility: 1 Jan 2025 – 31 Jan 2026",
+    requirement: "Entry Book required",
+    earlyPrice: "£499",
+    ontimePrice: "£519",
+    finalPrice: "£570"
+  },
+  {
+    name: "M&M Global Awards",
+    geo: "Global",
+    earlyRaw: "30 Apr 2026",
+    ontimeRaw: "28 May 2026",
+    finalRaw: "25 Jun 2026",
+    notes: "Eligibility: 1 Apr 2025 – 31 May 2026",
+    requirement: "Entry Book required",
+    earlyPrice: "£435",
+    ontimePrice: "£469",
+    finalPrice: "£525"
+  },
+  {
+    name: "Festival of Media Cause Awards",
+    geo: "Global",
+    earlyRaw: "26 May 2026",
+    ontimeRaw: "30 Jun 2026",
+    finalRaw: "18 Aug 2026",
+    notes: "Eligibility: 1 Jun 2023 – 30 Jul 2025",
+    requirement: "Entry Book required",
+    earlyPrice: "£365",
+    ontimePrice: "£385",
+    finalPrice: "£415"
+  },
+  {
+    name: "Festival of Media North America Awards",
+    geo: "North America",
+    earlyRaw: "17 Jul 2026",
+    ontimeRaw: "14 Aug 2026",
+    finalRaw: "11 Sep 2026",
+    notes: "Eligibility: 1 Jul 2024 – 31 Aug 2025",
+    requirement: "Entry Book required",
+    earlyPrice: "£499",
+    ontimePrice: "£535",
+    finalPrice: "£599"
+  }
+];
+
+// ── Date parsing ────────────────────────────────────────────────────────────
+function parseDate(s) {
+  if (!s) return null;
+  const d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+
+function daysLeft(d) {
+  if (!d) return 9999;
+  return Math.round((d - TODAY) / 86400000);
+}
+
+function fmtDate(d) {
+  if (!d) return '—';
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function fmtDateShort(d) {
+  if (!d) return '—';
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+}
+
+// ── Build normalized award objects ─────────────────────────────────────────
+function buildAwards() {
+  return RAW_AWARDS.map((r, idx) => {
+    const early = parseDate(r.earlyRaw);
+    const ontime = parseDate(r.ontimeRaw);
+    const final_ = parseDate(r.finalRaw);
+
+    const dates = [early, ontime, final_].filter(Boolean);
+    const futureDates = dates.filter(d => daysLeft(d) >= 0);
+    const upcoming = futureDates.length
+      ? new Date(Math.min(...futureDates.map(d => d.getTime())))
+      : (dates.length ? new Date(Math.max(...dates.map(d => d.getTime()))) : null);
+
+    const dl = daysLeft(upcoming);
+    const allPassed = dates.length > 0 && dates.every(d => daysLeft(d) < 0);
+
+    return {
+      id: idx,
+      name: r.name,
+      geo: r.geo,
+      early, ontime, final: final_,
+      earlyPrice: r.earlyPrice || null,
+      ontimePrice: r.ontimePrice || null,
+      finalPrice: r.finalPrice || null,
+      notes: r.notes || '',
+      requirement: r.requirement || '',
+      upcoming,
+      daysLeft: dl,
+      allPassed,
+      highPriority: dl >= 0 && dl <= REMINDER_DAYS
+    };
+  });
+}
+
+let allAwards = buildAwards();
+let currentSort = { col: 'days', dir: 1 };
+let urgentFilter = false;
+
+// ── Set today label ────────────────────────────────────────────────────────
+document.getElementById('today-label').textContent = TODAY.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
+// ── Geo filter ─────────────────────────────────────────────────────────────
+function populateGeoFilter() {
+  const sel = document.getElementById('geo-filter');
+  sel.innerHTML = '<option value="">All regions</option>';
+  [...new Set(allAwards.map(a => a.geo))].sort().forEach(g => {
+    const o = document.createElement('option'); o.value = g; o.textContent = g; sel.appendChild(o);
+  });
+}
+
+// ── Filtering + sorting ─────────────────────────────────────────────────────
+function getFiltered() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const geo = document.getElementById('geo-filter').value;
+  return allAwards.filter(a => {
+    if (q && !a.name.toLowerCase().includes(q) && !a.geo.toLowerCase().includes(q)) return false;
+    if (geo && a.geo !== geo) return false;
+    if (urgentFilter && !(a.highPriority && a.daysLeft >= 0)) return false;
+    return true;
+  });
+}
+
+function getSorted(data) {
+  const { col, dir } = currentSort;
+  return [...data].sort((a, b) => {
+    let av, bv;
+    if (col === 'days') { av = a.daysLeft; bv = b.daysLeft; }
+    else if (col === 'name') { av = a.name.toLowerCase(); bv = b.name.toLowerCase(); }
+    else if (col === 'geo') { av = a.geo.toLowerCase(); bv = b.geo.toLowerCase(); }
+    else if (col === 'upcoming') { av = a.upcoming ? a.upcoming.getTime() : 99e12; bv = b.upcoming ? b.upcoming.getTime() : 99e12; }
+    if (av < bv) return -1 * dir;
+    if (av > bv) return 1 * dir;
+    return 0;
+  });
+}
+
+function sortBy(col) {
+  if (currentSort.col === col) currentSort.dir *= -1;
+  else { currentSort.col = col; currentSort.dir = 1; }
+  document.querySelectorAll('.sort-arrow').forEach(el => el.textContent = '');
+  const arrow = document.getElementById('arr-' + col);
+  if (arrow) arrow.textContent = currentSort.dir === 1 ? '↓' : '↑';
+  renderTable();
+}
+
+function toggleUrgent() {
+  urgentFilter = !urgentFilter;
+  document.getElementById('urgent-btn').classList.toggle('active', urgentFilter);
+  renderTable();
+}
+
+// ── Colour helpers ─────────────────────────────────────────────────────────
+function barColor(dl) {
+  if (dl < 0) return '#4a4a4a';
+  if (dl <= 7) return '#e05252';
+  if (dl <= 14) return '#e09840';
+  if (dl <= 30) return '#d4a847';
+  return '#4caf82';
+}
+
+// ── Metrics ────────────────────────────────────────────────────────────────
+function renderMetrics() {
+  const total = allAwards.length;
+  const urgent = allAwards.filter(a => a.highPriority && a.daysLeft >= 0).length;
+  const overdue = allAwards.filter(a => a.allPassed).length;
+  const next7 = allAwards.filter(a => a.daysLeft >= 0 && a.daysLeft <= 7).length;
+  document.getElementById('metrics-row').innerHTML = `
+    <div class="metric-card c-gold">
+      <div class="metric-label">Total Awards</div>
+      <div class="metric-val">${total}</div>
+      <div class="metric-sub">tracked this cycle</div>
+    </div>
+    <div class="metric-card c-red">
+      <div class="metric-label">Urgent (≤14 days)</div>
+      <div class="metric-val ${urgent > 0 ? 'flash' : 'safe'}">${urgent}</div>
+      <div class="metric-sub">require immediate action</div>
+    </div>
+    <div class="metric-card c-amber">
+      <div class="metric-label">Due within 7 days</div>
+      <div class="metric-val ${next7 > 0 ? 'warn' : 'safe'}">${next7}</div>
+      <div class="metric-sub">critical submissions</div>
+    </div>
+    <div class="metric-card c-green">
+      <div class="metric-label">Overdue / Passed</div>
+      <div class="metric-val ${overdue > 0 ? 'flash' : 'safe'}">${overdue}</div>
+      <div class="metric-sub">all deadlines passed</div>
+    </div>
+  `;
+}
+
+// ── Timeline ───────────────────────────────────────────────────────────────
+function buildTimeline() {
+  const track = document.getElementById('timeline-track');
+  const labelsEl = document.getElementById('timeline-labels');
+  const now = TODAY.getTime();
+  const end = now + 180 * 86400000;
+
+  track.querySelectorAll('.timeline-dot').forEach(d => d.remove());
+  document.getElementById('today-dot').style.left = '0%';
+
+  allAwards.forEach(a => {
+    if (!a.upcoming) return;
+    const t = a.upcoming.getTime();
+    if (t < now || t > end) return;
+    const pct = ((t - now) / (end - now)) * 100;
+    const dot = document.createElement('div');
+    dot.className = 'timeline-dot';
+    dot.style.left = pct + '%';
+    dot.style.background = barColor(a.daysLeft);
+    dot.title = `${a.name} (${a.geo}) — ${fmtDate(a.upcoming)}`;
+    dot.onclick = () => {
+      document.getElementById('search').value = a.name;
+      renderTable();
+      toast(`Jumped to: ${a.name}`);
+    };
+    track.appendChild(dot);
+  });
+
+  const labels = [];
+  for (let i = 0; i <= 6; i++) {
+    const d = new Date(now + i * 30 * 86400000);
+    labels.push(d.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }));
+  }
+  labelsEl.innerHTML = labels.map(l => `<span>${l}</span>`).join('');
+}
+
+// ── Table ──────────────────────────────────────────────────────────────────
+let openDetailId = null;
+
+function toggleDetail(id) {
+  const detailRow = document.getElementById('detail-' + id);
+  if (!detailRow) return;
+  if (openDetailId !== null && openDetailId !== id) {
+    const prev = document.getElementById('detail-' + openDetailId);
+    if (prev) prev.style.display = 'none';
+  }
+  const isOpen = detailRow.style.display === 'table-row';
+  detailRow.style.display = isOpen ? 'none' : 'table-row';
+  openDetailId = isOpen ? null : id;
+
+  const btn = document.getElementById('expand-' + id);
+  if (btn) btn.textContent = isOpen ? '+' : '−';
+}
+
+function deadlineStr(d, price) {
+  if (!d) return '—';
+  const dl = daysLeft(d);
+  const passed = dl < 0 ? ' ✓' : '';
+  return fmtDateShort(d) + (price ? ` · ${price}` : '') + passed;
+}
+
+function renderTable() {
+  const filtered = getSorted(getFiltered());
+  const tbody = document.getElementById('table-body');
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="em-icon">◎</div><div>No awards match your filters</div></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((a, i) => {
+    const dl = a.daysLeft;
+    const dlLabel = a.allPassed ? 'All passed' : dl === 0 ? 'Today!' : dl < 0 ? `${Math.abs(dl)}d overdue` : `${dl}d left`;
+    const barW = (a.allPassed || dl < 0) ? 0 : Math.min(100, (dl / 120) * 100);
+    const color = barColor(dl);
+    const pillClass = a.allPassed ? 'pill-overdue' : a.highPriority ? 'pill-high' : 'pill-normal';
+    const pillText = a.allPassed ? 'Passed' : a.highPriority ? 'Urgent' : 'Open';
+    const flag = a.highPriority && !a.allPassed ? '<span style="color:var(--red);margin-right:4px">⚑</span>' : '';
+
+    // All deadlines summary
+    const deadlinesList = [
+      a.early ? `<span style="color:var(--muted);font-size:11px">Early: </span><span style="color:var(--text)">${fmtDateShort(a.early)}${a.earlyPrice ? ' · ' + a.earlyPrice : ''}</span>` : '',
+      a.ontime ? `<span style="color:var(--muted);font-size:11px">On-time: </span><span style="color:var(--text)">${fmtDateShort(a.ontime)}${a.ontimePrice ? ' · ' + a.ontimePrice : ''}</span>` : '',
+      a.final ? `<span style="color:var(--muted);font-size:11px">Final: </span><span style="color:var(--text)">${fmtDateShort(a.final)}${a.finalPrice ? ' · ' + a.finalPrice : ''}</span>` : ''
+    ].filter(Boolean).join('<br>');
+
+    const mainRow = `<tr class="${a.highPriority && !a.allPassed ? 'urgent-row' : ''}" style="animation-delay:${i * 0.025}s">
+      <td><button class="expand-btn" id="expand-${a.id}" onclick="toggleDetail(${a.id})">+</button></td>
+      <td><div class="award-name">${flag}${a.name}</div></td>
+      <td><span class="geo-tag">${a.geo}</span></td>
+      <td>
+        <div class="date-cell">
+          <span class="date-main">${fmtDate(a.upcoming)}</span>
+          <span class="date-sub">${a.allPassed ? 'All deadlines passed' : a.upcoming === a.early ? 'Early Bird' : a.upcoming === a.ontime ? 'On-Time' : 'Final'}</span>
+        </div>
+      </td>
+      <td>
+        <div class="days-cell">
+          <div class="progress-bar"><div class="progress-fill" style="width:${barW}%;background:${color}"></div></div>
+          <span class="days-num" style="color:${color}">${dlLabel}</span>
+        </div>
+        <div style="margin-top:4px"><span class="priority-pill ${pillClass}">${pillText}</span></div>
+      </td>
+      <td><div style="font-family:var(--font-mono);font-size:11px;line-height:1.8">${deadlinesList || '—'}</div></td>
+      <td><div class="notes-cell">${a.notes || '—'}</div></td>
+    </tr>`;
+
+    const detailRow = `<tr class="detail-row" id="detail-${a.id}">
+      <td colspan="7">
+        <div class="detail-inner">
+          <div class="detail-item"><label>Requirement</label><span>${a.requirement || '—'}</span></div>
+          <div class="detail-item"><label>Early Bird</label><span>${fmtDate(a.early)}${a.earlyPrice ? ' · ' + a.earlyPrice : ''}</span></div>
+          <div class="detail-item"><label>On-Time</label><span>${fmtDate(a.ontime)}${a.ontimePrice ? ' · ' + a.ontimePrice : ''}</span></div>
+          <div class="detail-item"><label>Final Deadline</label><span>${fmtDate(a.final)}${a.finalPrice ? ' · ' + a.finalPrice : ''}</span></div>
+          <div class="detail-item"><label>Notes</label><span>${a.notes || '—'}</span></div>
+          <div class="detail-item"><label>Status</label><span style="color:${color}">${pillText} · ${dlLabel}</span></div>
+        </div>
+      </td>
+    </tr>`;
+
+    return mainRow + detailRow;
+  }).join('');
+}
+
+function renderAll() {
+  renderMetrics();
+  renderTable();
+  buildTimeline();
+}
+
+// ── Event listeners ────────────────────────────────────────────────────────
+['search', 'geo-filter', 'sort-col'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('change', () => {
+    if (id === 'sort-col') { currentSort.col = el.value; renderTable(); }
+    else renderTable();
+  });
+  if (id === 'search') el.addEventListener('input', renderTable);
+});
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ── Init ────────────────────────────────────────────────────────────────────
+populateGeoFilter();
+renderAll();
+sortBy('days');
+</script>
+</body>
+</html>
